@@ -1,0 +1,10 @@
+{
+  "Id": "Local.QQMediaBudget",
+  "Name": "QQ 媒体节流",
+  "Version": "1.1.0",
+  "Description": "图片本地有损压缩后按大小、像素与会话频率限流；超限媒体静默不唤醒，文件仅留元数据（依赖：presents.QQSuite）。",
+  "Dependencies": {
+    "presents.QQSuite": ""
+  },
+  "Environments": {}
+}

@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QQLinkDownloader 本地控制面板</title>
+  <style>
+    :root {
+      --bg: #f6f8fc; --card: #ffffff; --card-alt: #f1f5f9; --border: #e2e8f0;
+      --text: #0f172a; --muted: #64748b; --accent: #1a73e8;
+      --accent-hover: #1557b0; --ok: #0f9d58; --ok-bg: rgba(15,157,88,.12);
+      --warn: #d97706; --warn-bg: rgba(217,119,6,.12);
+      --sec-bg: #eef2f6; --sec-hover: #e2e8f0;
+      --log-bg: #f8fafc; --hover-row: #f1f5f9;
+      --shadow: 0 1px 3px rgba(15,23,42,.06), 0 1px 2px rgba(15,23,42,.04);
+    }
+    [data-theme="dark"] {
+      --bg: #0f1115; --card: #171a21; --card-alt: #101318; --border: #282d38;
+      --text: #e6e9ef; --muted: #9aa3b2; --accent: #3b82f6;
+      --accent-hover: #2563eb; --ok: #10b981; --ok-bg: rgba(16,185,129,.18);
+      --warn: #f59e0b; --warn-bg: rgba(245,158,11,.18);
+      --sec-bg: #262c38; --sec-hover: #323a4a;
+      --log-bg: #0b0d11; --hover-row: #1f242e;
+      --shadow: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); transition: background .15s, color .15s; }
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 18px 20px 36px; display: grid; gap: 16px; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    h1 { font-size: 20px; margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+    h3 { font-size: 15px; margin: 0 0 8px 0; font-weight: 600; }
+    .sub { color: var(--muted); font-size: 12px; }
+    .tabs { display: flex; gap: 6px; background: var(--sec-bg); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+    .tab { background: transparent; color: var(--muted); border: 0; border-radius: 7px; padding: 6px 14px; font-size: 13px; cursor: pointer; font-weight: 500; }
+    .tab:hover { color: var(--text); background: transparent; }
+    .tab.active { background: var(--card); color: var(--accent); box-shadow: var(--shadow); }
+    .panel { display: none; gap: 16px; }
+    .panel.active { display: grid; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; box-shadow: var(--shadow); }
+    .wide { grid-column: 1 / -1; }
+    .stat-label { color: var(--muted); font-size: 12px; }
+    .stat-val { font-size: 22px; font-weight: 600; margin-top: 4px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .inline2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 640px) { .inline2 { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--text); }
+    .toggle { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; margin-top: 8px; margin-right: 14px; }
+    input[type="text"], input[type="password"], input[type="number"], input[type="time"], select, textarea {
+      background: var(--card-alt); border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 8px 10px; font-size: 13px; outline: none; font-family: inherit;
+    }
+    input[type="text"]:focus, input[type="password"]:focus, input[type="number"]:focus, input[type="time"]:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+    button { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font-size: 13px; cursor: pointer; font-weight: 500; transition: background .12s; }
+    button:hover { background: var(--accent-hover); }
+    button.secondary { background: var(--sec-bg); color: var(--text); border: 1px solid var(--border); }
+    button.secondary:hover { background: var(--sec-hover); }
+    button.warn { background: #d97706; color: #fff; }
+    button.warn:hover { background: #b45309; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .log { background: var(--log-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: Consolas, monospace; font-size: 13px; white-space: pre-wrap; max-height: 240px; overflow: auto; line-height: 1.5; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 500; }
+    tr.clickable:hover { background: var(--hover-row); cursor: pointer; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: var(--sec-bg); color: var(--muted); font-weight: 500; }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); }
+    .two-col { display: grid; grid-template-columns: 320px 1fr; gap: 16px; }
+    @media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
+    .save-bar { position: sticky; bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; box-shadow: 0 4px 16px rgba(15,23,42,.1); }
+    .num-tag { color: var(--accent); font-size: 12px; margin-right: 6px; font-weight: 700; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="row" style="gap:10px;">
+        <h1>QQLinkDownloader 本地控制面板</h1>
+        <span class="badge" id="syncBadge">检测 Alife...</span>
+      </div>
+      <div class="sub" id="rootPath" style="margin-top:4px;">加载配置中...</div>
+    </div>
+    <div class="row">
+      <button class="secondary" onclick="openFolder()">打开归档目录</button>
+      <button class="secondary" onclick="runSync('check_cookie')">检查 Cookie</button>
+      <button class="secondary" id="themeBtn" onclick="toggleTheme()">🌙 深色</button>
+      <button id="settingsToggleBtn" onclick="toggleSettingsView()">⚙️ 插件设置</button>
+    </div>
+  </header>
+
+  <!-- 主页面：工作台 + 本地资料库 -->
+  <section class="panel active" id="tab-work">
+    <div class="grid">
+      <div class="card"><div class="stat-label">已索引作者</div><div class="stat-val" id="sAuthors">-</div></div>
+      <div class="card"><div class="stat-label">媒体作品 (listed)</div><div class="stat-val" id="sMedia">-</div></div>
+      <div class="card"><div class="stat-label">数据库总帖子</div><div class="stat-val" id="sTotal">-</div></div>
+      <div class="card"><div class="stat-label">已下载归档</div><div class="stat-val" id="sDown">-</div></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:10px;">
+        <input type="text" id="authorInput" placeholder="作者账号，例如 @author" style="min-width:200px;" />
+        <input type="number" id="indexInput" value="1" min="1" max="10000" style="width:88px;" title="序号或页码" />
+        <button onclick="runSync('author')">下载作品</button>
+        <button class="secondary" onclick="runSync('list')">查看列表</button>
+        <button class="secondary" onclick="runSync('random')">随机作品</button>
+        <button class="warn" id="btnAll" onclick="runAll()">一口气全下载 / 增量</button>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <input type="text" id="urlInput" placeholder="推文链接，例如 https://x.com/i/status/..." style="flex:1; min-width:260px;" />
+        <button onclick="runSync('post')">下载单条推文</button>
+        <button class="secondary" onclick="runSync('notification_status')">通知队列状态</button>
+      </div>
+      <div class="log" id="outputBox">就绪。</div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <strong>作者数据库</strong>
+          <span class="sub" id="authorCount">0 位</span>
+        </div>
+        <input type="text" id="authorSearch" placeholder="筛选作者..." oninput="renderAuthors()" style="width:100%; margin-bottom:8px;" />
+        <div style="max-height:460px; overflow:auto;">
+          <table>
+            <thead><tr><th>作者</th><th>媒体/总帖</th><th>状态</th></tr></thead>
+            <tbody id="authorRows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <strong id="postsTitle">帖子明细（点击左侧作者查看）</strong>
+          <select id="filterSelect" onchange="loadPosts()">
+            <option value="all">全部帖子</option>
+            <option value="media">仅含媒体</option>
+            <option value="text">仅纯文字</option>
+          </select>
+        </div>
+        <div style="max-height:500px; overflow:auto;">
+          <table>
+            <thead><tr><th>时间 / ID</th><th>内容摘要</th><th>互动（赞/评/转/看）</th><th>状态</th></tr></thead>
+            <tbody id="postRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: 插件设置 (与 Alife 热同步) -->
+  <section class="panel" id="tab-settings">
+    <div class="set-grid">
+      <div class="card wide">
+        <h3><span class="num-tag">01</span>归档与登录</h3>
+        <div class="field"><label>媒体归档根目录</label><input type="text" id="cfg_ArchiveRoot" oninput="markDirty()" /></div>
+        <div class="field"><label>Cookie 文件（Netscape 格式）</label><input type="password" id="cfg_CookiesFile" oninput="markDirty()" /></div>
+        <div class="row">
+          <label class="toggle"><input type="checkbox" id="cfg_DailyCookieCheck" onchange="markDirty()" />每日检查 Cookie</label>
+          <label class="toggle"><input type="checkbox" id="revealSecrets" onchange="toggleSecrets()" />显示敏感字段</label>
+        </div>
+        <div class="inline2">
+          <div class="field"><label>每日检查时间（北京时间）</label><input type="time" id="cfg_CookieCheckTime" onchange="markDirty()" /></div>
+          <div class="field"><label>最近 Cookie 状态</label><div class="sub" id="cookieSummary" style="padding-top:9px;">尚未读取</div></div>
+        </div>
+      </div>
+
+      <div class="card wide">
+        <h3><span class="num-tag">02</span>X 通知 → QQ 订阅推送</h3>
+        <div class="row">
+          <label class="toggle"><input type="checkbox" id="cfg_NotificationEnabled" onchange="markDirty()" />自动推送订阅更新</label>
+          <label class="toggle"><input type="checkbox" id="cfg_NotificationQuietEnabled" onchange="markDirty()" />启用免打扰时段（北京时间）</label>
+        </div>
+        <div class="inline2">
+          <div class="field"><label>推送目标群号</label><input type="text" id="cfg_NotificationGroup" oninput="markDirty()" /></div>
+          <div class="field"><label>补漏作者（@账号，逗号分隔）</label><input type="text" id="cfg_NotificationAuthors" oninput="markDirty()" /></div>
+          <div class="field"><label>检查间隔 · 秒（60—86400）</label><input type="number" id="cfg_NotificationPollSeconds" min="60" max="86400" oninput="markDirty()" /></div>
+          <div class="field"><label>每轮读取页数（1—10）</label><input type="number" id="cfg_NotificationPages" min="1" max="10" oninput="markDirty()" /></div>
+          <div class="field"><label>免打扰开始</label><input type="time" id="cfg_NotificationQuietStart" onchange="markDirty()" /></div>
+          <div class="field"><label>免打扰结束</label><input type="time" id="cfg_NotificationQuietEnd" onchange="markDirty()" /></div>
+          <div class="field"><label>补发间隔 · 秒（10—3600）</label><input type="number" id="cfg_NotificationSendSeconds" min="10" max="3600" oninput="markDirty()" /></div>
+          <div class="field"><label>每轮最多补发作品数（1—20）</label><input type="number" id="cfg_NotificationBatchSize" min="1" max="20" oninput="markDirty()" /></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><span class="num-tag">03</span>列表与索引</h3>
+        <div class="inline2">
+          <div class="field"><label>每页作品数（1—20）</label><input type="number" id="cfg_PageSize" min="1" max="20" oninput="markDirty(); renderHelpPreview()" /></div>
+          <div class="field"><label>列表文案预览字数（1—200）</label><input type="number" id="cfg_PreviewLength" min="1" max="200" oninput="markDirty()" /></div>
+          <div class="field"><label>索引刷新间隔 · 秒</label><input type="number" id="cfg_IndexTtl" min="0" max="86400" oninput="markDirty()" /></div>
+          <div class="field"><label>每次最多索引作品数</label><input type="number" id="cfg_IndexLimit" min="10" max="10000" oninput="markDirty()" /></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><span class="num-tag">04</span>发送与压缩包</h3>
+        <div class="row">
+          <label class="toggle"><input type="checkbox" id="cfg_ReturnMedia" onchange="markDirty()" />自动回传媒体</label>
+          <label class="toggle"><input type="checkbox" id="cfg_UseZipArchives" onchange="markDirty(); renderHelpPreview()" />达到数量时发送 ZIP</label>
+          <label class="toggle"><input type="checkbox" id="cfg_EncryptArchives" onchange="markDirty(); renderHelpPreview()" />启用密码</label>
+        </div>
+        <div class="inline2">
+          <div class="field"><label>合并转发阈值（2—30）</label><input type="number" id="cfg_ForwardThreshold" min="2" max="30" oninput="markDirty(); renderHelpPreview()" /></div>
+          <div class="field"><label>ZIP 阈值（2—30）</label><input type="number" id="cfg_ZipThreshold" min="2" max="30" oninput="markDirty(); renderHelpPreview()" /></div>
+        </div>
+        <div class="field"><label>解压密码</label><input type="password" id="cfg_ArchivePassword" oninput="markDirty(); renderHelpPreview()" /></div>
+      </div>
+
+      <div class="card">
+        <h3><span class="num-tag">05</span>QQ 接管范围</h3>
+        <div class="row">
+          <label class="toggle"><input type="checkbox" id="cfg_Enabled" onchange="markDirty()" />启用下载接管</label>
+          <label class="toggle"><input type="checkbox" id="cfg_Groups" onchange="markDirty()" />处理群聊</label>
+          <label class="toggle"><input type="checkbox" id="cfg_Private" onchange="markDirty()" />处理私聊</label>
+        </div>
+        <div class="field"><label>接管群号（留空为所有未屏蔽群）</label><input type="text" id="cfg_AllowedGroups" oninput="markDirty()" /></div>
+        <div class="field"><label>忽略账号（其他 AI）</label><input type="text" id="cfg_IgnoredUsers" oninput="markDirty()" /></div>
+      </div>
+
+      <div class="card">
+        <h3><span class="num-tag">06</span>/推 帮助文案模板</h3>
+        <div class="field">
+          <textarea id="cfg_HelpTemplate" rows="5" oninput="markDirty(); renderHelpPreview()"></textarea>
+        </div>
+        <div class="row" style="justify-content:space-between; margin-top:8px;">
+          <span class="sub">变量：{每页条数} {第二页起} {第二页止} {发送方式} {打包阈值} {解压密码}</span>
+          <button class="secondary" onclick="resetHelp()">恢复默认文案</button>
+        </div>
+        <div class="log" id="helpPreview" style="margin-top:8px; max-height:140px;"></div>
+      </div>
+
+      <div class="card wide">
+        <h3><span class="num-tag">07</span>高级设置 · 下载限制与运行环境</h3>
+        <div class="inline2">
+          <div class="field"><label>单文件上限 · MB（1—1024）</label><input type="number" id="cfg_MaxFileMb" min="1" max="1024" oninput="markDirty()" /></div>
+          <div class="field"><label>单帖总量上限 · MB（1—2048）</label><input type="number" id="cfg_MaxTotalMb" min="1" max="2048" oninput="markDirty()" /></div>
+          <div class="field"><label>任务超时 · 秒（10—900）</label><input type="number" id="cfg_TimeoutSeconds" min="10" max="900" oninput="markDirty()" /></div>
+          <div class="field"><label>同链接冷却 · 秒（0—3600）</label><input type="number" id="cfg_CooldownSeconds" min="0" max="3600" oninput="markDirty()" /></div>
+          <div class="field"><label>单条消息最多链接（1—10）</label><input type="number" id="cfg_MaxLinks" min="1" max="10" oninput="markDirty()" /></div>
+          <div class="field"><label>代理（留空直连）</label><input type="text" id="cfg_Proxy" oninput="markDirty()" /></div>
+        </div>
+        <div class="field"><label>Python 路径（留空使用 Alife 内置 Python）</label><input type="text" id="cfg_PythonPath" oninput="markDirty()" /></div>
+      </div>
+    </div>
+
+    <div class="save-bar">
+      <div class="sub" id="saveStatus">所有设置已加载。</div>
+      <div class="row">
+        <button class="secondary" onclick="loadSettings()">重新从磁盘读取</button>
+        <button id="saveBtn" onclick="saveSettings()">保存并同步到 Alife</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+let selectedAuthor = "";
+let allAuthors = [];
+let pollTimer = null;
+let defaultHelpTemplate = "";
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+function applyTheme(theme) {
+  const dark = theme === "dark";
+  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  const btn = document.getElementById("themeBtn");
+  if (btn) btn.textContent = dark ? "☀️ 浅色" : "🌙 深色";
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  const next = current === "dark" ? "light" : "dark";
+  localStorage.setItem("qqdl_theme", next);
+  applyTheme(next);
+}
+
+let inSettings = false;
+
+function toggleSettingsView() {
+  inSettings = !inSettings;
+  document.getElementById("tab-work").classList.toggle("active", !inSettings);
+  document.getElementById("tab-settings").classList.toggle("active", inSettings);
+  const btn = document.getElementById("settingsToggleBtn");
+  btn.textContent = inSettings ? "← 返回主面板" : "⚙️ 插件设置";
+  btn.className = inSettings ? "secondary" : "";
+  if (inSettings) loadSettings();
+  else refreshAll();
+}
+
+function setOut(msg) {
+  document.getElementById("outputBox").textContent = msg;
+}
+
+async function api(path, options) {
+  const r = await fetch(path, options);
+  return await r.json();
+}
+
+async function refreshAll() {
+  const data = await api("/api/overview");
+  if (!data.ok) { setOut(data.text || "加载失败"); return; }
+  const o = data.overview;
+  const badge = document.getElementById("syncBadge");
+  badge.className = "badge " + (o.alife_online ? "ok" : "");
+  badge.textContent = o.alife_online ? "● Alife 在线 · 自动热同步" : "○ Alife 未运行 · 仅保存配置";
+  document.getElementById("rootPath").textContent = `归档目录：${o.archive_root} · Cookie：${o.cookies_configured ? "已配置" : "未配置"} · 代理：${o.proxy_configured ? "已配置" : "直连"}`;
+  document.getElementById("sAuthors").textContent = o.authors;
+  document.getElementById("sMedia").textContent = o.media_posts;
+  document.getElementById("sTotal").textContent = o.total_posts;
+  document.getElementById("sDown").textContent = o.downloaded_posts;
+  if (o.cookie_status) {
+    document.getElementById("cookieSummary").textContent = o.cookie_status.message || "已记录";
+  }
+  updateJobState(data.job);
+  refreshAuthors();
+}
+
+async function refreshAuthors() {
+  const aData = await api("/api/authors");
+  allAuthors = aData.authors || [];
+  renderAuthors();
+  if (selectedAuthor) loadPosts();
+}
+
+function renderAuthors() {
+  const q = (document.getElementById("authorSearch").value || "").trim().toLowerCase().replace(/^@/, "");
+  const list = q ? allAuthors.filter(a => a.handle.includes(q) || (a.nickname || "").toLowerCase().includes(q)) : allAuthors;
+  const tbody = document.getElementById("authorRows");
+  tbody.innerHTML = "";
+  document.getElementById("authorCount").textContent = `${list.length} 位`;
+  for (const a of list) {
+    const tr = document.createElement("tr");
+    tr.className = "clickable";
+    tr.onclick = () => { selectedAuthor = a.handle; document.getElementById("authorInput").value = "@" + a.handle; loadPosts(); };
+    tr.innerHTML = `<td><strong>@${esc(a.handle)}</strong><div class="sub">${esc(a.nickname)}</div></td>
+      <td>${a.media_posts} / ${a.total_posts}</td>
+      <td>${a.full_synced ? '<span class="badge ok">已全量</span>' : '<span class="badge">部分</span>'}</td>`;
+    tbody.appendChild(tr);
+  }
+}
+
+async function loadPosts() {
+  if (!selectedAuthor) return;
+  const filter = document.getElementById("filterSelect").value;
+  document.getElementById("postsTitle").textContent = `@${selectedAuthor} 的归档帖子`;
+  const data = await api(`/api/posts?author=${encodeURIComponent(selectedAuthor)}&filter=${encodeURIComponent(filter)}&limit=100`);
+  const tbody = document.getElementById("postRows");
+  tbody.innerHTML = "";
+  for (const p of data.posts || []) {
+    const dt = (p.published || "").slice(0, 16).replace("T", " ");
+    const fav = p.favorite_count ?? "-";
+    const rep = p.reply_count ?? "-";
+    const rt = p.retweet_count ?? "-";
+    const vw = p.view_count ?? "-";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><div>${esc(dt || "-")}</div><div class="sub">${esc(p.id)}</div></td>
+      <td><div>${esc((p.content || "").slice(0, 80) || "（无文案）")}</div><div class="sub">媒体: ${p.media_count ?? 0}</div></td>
+      <td>${fav} / ${rep} / ${rt} / ${vw}</td>
+      <td>${p.downloaded ? '<span class="badge ok">已落盘</span>' : '<span class="badge warn">仅索引</span>'}</td>`;
+    tbody.appendChild(tr);
+  }
+}
+
+async function openFolder() {
+  const res = await api("/api/open_folder", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+  if (!res.ok) alert(res.text || "打开失败");
+}
+
+async function runSync(action) {
+  const author = document.getElementById("authorInput").value.trim();
+  const index = parseInt(document.getElementById("indexInput").value || "1", 10);
+  const url = document.getElementById("urlInput").value.trim();
+  setOut("正在执行，请稍候...");
+  const res = await api("/api/run", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, author, index, url })
+  });
+  let msg = res.text || (res.ok ? "完成。" : "执行失败。");
+  if (res.posts && res.posts.length) {
+    msg += "\n" + res.posts.map(p => `@${p.author} ${p.id} -> ${p.folder} (${(p.files || []).length} 个媒体)`).join("\n");
+  }
+  setOut(msg);
+  refreshAll();
+}
+
+async function runAll() {
+  const author = document.getElementById("authorInput").value.trim();
+  if (!author) { setOut("请先输入作者账号。"); return; }
+  setOut(`正在后台启动 @${author.replace(/^@/, "")} 全量/增量下载...`);
+  const res = await api("/api/run", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "download_all", author, async: true })
+  });
+  updateJobState(res.job);
+  if (!pollTimer) pollTimer = setInterval(pollJob, 1500);
+}
+
+function updateJobState(job) {
+  const btn = document.getElementById("btnAll");
+  if (job && job.running) {
+    btn.disabled = true;
+    btn.textContent = `下载中 (@${job.author})...`;
+  } else {
+    btn.disabled = false;
+    btn.textContent = "一口气全下载 / 增量";
+  }
+}
+
+async function pollJob() {
+  const data = await api("/api/job");
+  const job = data.job;
+  updateJobState(job);
+  if (job && !job.running) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+    if (job.result) {
+      setOut(job.result.text || (job.result.ok ? "完成。" : "失败。"));
+      refreshAll();
+    }
+  }
+}
+
+const BOOL_KEYS = ["Enabled","Groups","Private","ReturnMedia","EncryptArchives","UseZipArchives","DailyCookieCheck","NotificationEnabled","NotificationQuietEnabled"];
+const NUM_KEYS = ["MaxLinks","CooldownSeconds","MaxFileMb","MaxTotalMb","TimeoutSeconds","ZipThreshold","ForwardThreshold","PreviewLength","IndexTtl","PageSize","IndexLimit","NotificationPollSeconds","NotificationPages","NotificationSendSeconds","NotificationBatchSize"];
+const STR_KEYS = ["AllowedGroups","IgnoredUsers","CookiesFile","ArchiveRoot","ArchivePassword","HelpTemplate","Proxy","PythonPath","NotificationGroup","NotificationAuthors","CookieCheckTime","NotificationQuietStart","NotificationQuietEnd"];
+
+async function loadSettings() {
+  const data = await api("/api/config");
+  if (!data.ok) { document.getElementById("saveStatus").textContent = data.text || "读取失败"; return; }
+  defaultHelpTemplate = data.default_help_template || "";
+  const c = data.config || {};
+  for (const k of BOOL_KEYS) { const el = document.getElementById("cfg_" + k); if (el) el.checked = !!c[k]; }
+  for (const k of NUM_KEYS) { const el = document.getElementById("cfg_" + k); if (el) el.value = c[k] ?? 0; }
+  for (const k of STR_KEYS) { const el = document.getElementById("cfg_" + k); if (el) el.value = c[k] ?? ""; }
+  renderHelpPreview();
+  document.getElementById("saveStatus").textContent = data.alife_online ? "已读取最新配置（Alife 在线，保存将自动热同步）。" : "已读取最新配置（Alife 未运行）。";
+}
+
+function markDirty() {
+  document.getElementById("saveStatus").textContent = "有未保存的更改，请点击右侧「保存并同步到 Alife」。";
+}
+
+function toggleSecrets() {
+  const type = document.getElementById("revealSecrets").checked ? "text" : "password";
+  document.getElementById("cfg_CookiesFile").type = type;
+  document.getElementById("cfg_ArchivePassword").type = type;
+}
+
+function resetHelp() {
+  document.getElementById("cfg_HelpTemplate").value = defaultHelpTemplate;
+  markDirty();
+  renderHelpPreview();
+}
+
+function renderHelpPreview() {
+  const tpl = (document.getElementById("cfg_HelpTemplate").value || "").trim() || defaultHelpTemplate;
+  const size = Math.max(1, Math.min(20, parseInt(document.getElementById("cfg_PageSize").value || "5", 10)));
+  const useZip = document.getElementById("cfg_UseZipArchives").checked;
+  const zipTh = Math.max(2, Math.min(30, parseInt(document.getElementById("cfg_ZipThreshold").value || "4", 10)));
+  const fwdTh = Math.max(2, Math.min(30, parseInt(document.getElementById("cfg_ForwardThreshold").value || "2", 10)));
+  const enc = document.getElementById("cfg_EncryptArchives").checked;
+  const pwd = document.getElementById("cfg_ArchivePassword").value || "";
+  const map = {
+    "{每页条数}": String(size),
+    "{第二页起}": String(size + 1),
+    "{第二页止}": String(size * 2),
+    "{打包阈值}": String(zipTh),
+    "{发送方式}": useZip ? `媒体≥${zipTh}个时发ZIP。` : `媒体≥${fwdTh}个时合并聊天记录转发。`,
+    "{解压密码}": !useZip ? "未启用ZIP" : (enc ? pwd : "未启用"),
+  };
+  document.getElementById("helpPreview").textContent = tpl.replace(/\{(每页条数|第二页起|第二页止|打包阈值|发送方式|解压密码)\}/g, m => map[m] ?? m);
+}
+
+async function saveSettings() {
+  const btn = document.getElementById("saveBtn");
+  btn.disabled = true;
+  const payload = {};
+  for (const k of BOOL_KEYS) payload[k] = document.getElementById("cfg_" + k).checked;
+  for (const k of NUM_KEYS) payload[k] = parseInt(document.getElementById("cfg_" + k).value || "0", 10);
+  for (const k of STR_KEYS) payload[k] = document.getElementById("cfg_" + k).value;
+  const res = await api("/api/config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ config: payload })
+  });
+  btn.disabled = false;
+  document.getElementById("saveStatus").textContent = res.text || (res.ok ? "保存成功" : "保存失败");
+  if (res.ok) refreshAll();
+}
+
+applyTheme(localStorage.getItem("qqdl_theme") || "light");
+refreshAll();
+</script>
+</body>
+</html>

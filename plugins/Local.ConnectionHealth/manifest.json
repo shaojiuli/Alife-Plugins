@@ -1,0 +1,11 @@
+{
+  "Id": "Local.ConnectionHealth",
+  "Name": "连接巡检与主人报备",
+  "Version": "1.0.0",
+  "Description": "白天定时真实请求灵枢模型，私信配置联系人报告成功、容灾或失败；夜间暂停，QQ 断线暂存，恢复后补报（依赖：presents.QQSuite、Alife.Plugin.LanguageModelRouter）。",
+  "Dependencies": {
+    "presents.QQSuite": "",
+    "Alife.Plugin.LanguageModelRouter": ""
+  },
+  "Environments": {}
+}

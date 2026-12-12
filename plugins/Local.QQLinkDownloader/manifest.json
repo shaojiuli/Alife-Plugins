@@ -1,0 +1,10 @@
+{
+  "Id": "Local.QQLinkDownloader",
+  "Name": "QQ 链接媒体下载",
+  "Version": "1.0.0",
+  "Description": "X/推特链接直接下载图片和视频并支持订阅通知与本地归档，绕过普通聊天，不请求模型（依赖：presents.QQSuite）。",
+  "Dependencies": {
+    "presents.QQSuite": ""
+  },
+  "Environments": {}
+}

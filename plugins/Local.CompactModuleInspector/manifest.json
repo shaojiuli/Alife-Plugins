@@ -1,0 +1,8 @@
+{
+  "Id": "Local.CompactModuleInspector",
+  "Name": "通用模块说明折叠",
+  "Version": "1.0.0",
+  "Description": "为所有模块设置页提供默认收起的模块说明和统一展开按钮，不修改各业务插件（无外部插件依赖）。",
+  "Dependencies": {},
+  "Environments": {}
+}
