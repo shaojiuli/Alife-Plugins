@@ -1,0 +1,8 @@
+{
+  "Id": "Local.GroupAISurvival",
+  "Name": "群聊 AI 生存指南",
+  "Version": "1.5.0",
+  "Description": "四合一 QQ 群聊与表情辅助插件：1. 表情静默与情绪补充（私聊/群聊独立可用）；2. 原图指纹去重与表情包静默收藏；3. 拒绝/劝导话术静默拦截；4. 观望/活跃/避让群聊节奏调度与防抖。",
+  "Dependencies": { "presents.QQSuite": "" },
+  "Environments": {}
+}
